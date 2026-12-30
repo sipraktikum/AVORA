@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, CalendarDays, ClipboardList, GraduationCap, Home, LogOut, PlusCircle } from "lucide-react";
+import { Award, CalendarDays, ClipboardList, GraduationCap, Home, KeyRound, LogOut, PlusCircle } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 export default function Nav() {
@@ -11,7 +11,8 @@ export default function Nav() {
 
   const menu = dosen
     ? [["/dosen", "Beranda", Home], ["/dosen/matkul", "Matkul", GraduationCap], ["/dosen/jadwal", "Jadwal", CalendarDays],
-       ["/dosen/perkuliahan", "Kuliah", ClipboardList], ["/dosen/nilai", "Nilai", Award], ["/dosen/tambah", "Tambah", PlusCircle]] as const
+       ["/dosen/perkuliahan", "Kuliah", ClipboardList], ["/dosen/nilai", "Nilai", Award], ["/dosen/tambah", "Tambah", PlusCircle],
+       ["/ganti-password", "Sandi", KeyRound]] as const
     : [["/mahasiswa", "Kelas", Home]] as const;
 
   async function keluar() {

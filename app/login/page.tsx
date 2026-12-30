@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import InputSandi from "../InputSandi";
 import { GraduationCap } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
@@ -31,8 +32,7 @@ export default function Login() {
       </div>
       <input className={kotak} placeholder="NPM (dosen: email)"
         value={id} onChange={(e) => setId(e.target.value)} />
-      <input className={kotak} type="password" placeholder="Password"
-        value={password} onChange={(e) => setPassword(e.target.value)} />
+      <InputSandi placeholder="Password" value={password} ubah={setPassword} />
       <button className="rounded-lg bg-blue-600 p-3 text-white" onClick={masuk}>Masuk</button>
       <p>{pesan}</p>
       <Link className="text-blue-600" href="/daftar">Belum punya akun? Daftar</Link>
