@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import Nav from "./Nav";
+import Memuat from "./Memuat";
 import "./globals.css";
 
 const isi = Source_Sans_3({ subsets: ["latin"], variable: "--font-isi" });
@@ -15,7 +16,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" className={`${isi.variable} ${judul.variable}`}>
       <body>
         <Suspense fallback={null}>
-          <Nav />
+          <Memuat />
+        <Nav />
         </Suspense>
         <Suspense fallback={<p className="p-4">Memuat...</p>}>
           {children}
