@@ -172,8 +172,8 @@ export default function Perkuliahan() {
               {npm.map((n) => {
                 const tidak = !!isi[n] && isi[n] !== "Hadir";
                 return (
-                  <div key={n} className="flex items-center gap-3">
-                    <label className="flex flex-1 items-center gap-2">
+                  <div key={n} className="flex flex-col gap-2">
+                    <label className="flex items-center gap-2">
                       <input type="checkbox" checked={tidak} onChange={(e) => setIsi({ ...isi, [n]: e.target.checked ? "Alfa" : "Hadir" })} />
                       {nama[n] ?? "Belum daftar"} ({n})
                     </label>
