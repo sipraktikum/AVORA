@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Award, CalendarDays, ClipboardList, GraduationCap, Home, KeyRound, LogOut, Menu, PlusCircle, X } from "lucide-react";
+import { Award, CalendarDays, ClipboardList, ExternalLink, GraduationCap, Home, KeyRound, LogOut, Menu, PlusCircle, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 export default function Nav() {
@@ -20,6 +20,10 @@ export default function Nav() {
   // Di HP, menu dosen selain ini disembunyikan di tombol "Lainnya"
   const utama = ["/dosen", "/dosen/perkuliahan", "/dosen/nilai"];
   const lain = dosen ? menu.filter(([href]) => !utama.includes(href)) : [];
+
+  const siamik = dosen
+    ? "https://siamik.upnjatim.ac.id/prapa2019/index.html"
+    : "https://siamik.upnjatim.ac.id/html/siamik/index.asp";
 
   async function keluar() {
     await createClient().auth.signOut();
@@ -40,6 +44,8 @@ export default function Nav() {
                 <Ikon size={22} />{label}
               </Link>
             ))}
+            <a href={siamik} target="_blank" rel="noopener noreferrer" onClick={() => setBuka(false)}
+              className={`${item} text-gray-500`}><ExternalLink size={22} />SIAMIK</a>
             <button onClick={keluar} className={`${item} text-red-500`}><LogOut size={22} />Keluar</button>
           </div>
         )}
@@ -52,6 +58,8 @@ export default function Nav() {
             </Link>
           );
         })}
+        <a href={siamik} target="_blank" rel="noopener noreferrer"
+          className={`${item} text-gray-500 md:text-slate-200 ${dosen ? "max-md:!hidden" : ""}`}><ExternalLink size={22} />SIAMIK</a>
         <button onClick={keluar} className={`${item} text-red-500 ${dosen ? "max-md:!hidden" : ""}`}><LogOut size={22} />Keluar</button>
         {dosen && (
           <button onClick={() => setBuka(!buka)} aria-expanded={buka}
