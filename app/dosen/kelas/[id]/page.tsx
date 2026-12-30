@@ -32,6 +32,7 @@ export default function Kelas() {
       setNama(k.data?.nama ?? "");
       setMateri(m);
       setTugas(t.data ?? []);
+      if (t.error) alert(`Gagal memuat tugas: ${t.error.message}`);
       setAnggota((a.data ?? []) as unknown as Anggota[]);
     });
   }, [id]);

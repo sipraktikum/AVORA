@@ -30,6 +30,7 @@ export default function Kelas() {
       setNama(k.data?.nama ?? "");
       setMateri(m);
       setTugas(t.data ?? []);
+      if (t.error) setPesan(`Gagal memuat tugas: ${t.error.message}`);
     });
   }, [id]);
 
