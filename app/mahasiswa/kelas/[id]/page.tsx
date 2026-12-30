@@ -50,8 +50,10 @@ export default function Kelas() {
     let error: { message: string } | null = null;
     if (f) error = (await supabase.storage.from("tugas").upload(file_path!, f, { upsert: true })).error;
     if (!error) error = (await supabase.from("pengumpulan").upsert(
-      { tugas_id, mahasiswa_id: u.user.id, file_path, tautan: tautan || null },
+      { tugas_id, mahasiswa_id: u.user.id, file_path, tautan: tautan || null, file_dihapus: false },
       { onConflict: "tugas_id,mahasiswa_id" })).error;
+    // ganti PDF dengan link: hapus PDF lama supaya tidak tertinggal di Storage
+    if (!error && !f) await supabase.storage.from("tugas").remove([`${tugas_id}/${u.user.id}.pdf`]);
     setSibuk("");
     if (error) return alert(error.message);
     setFile((x) => ({ ...x, [tugas_id]: undefined }));

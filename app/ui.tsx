@@ -51,7 +51,7 @@ export function Tab({ daftar, aktif, pilih }: { daftar: string[]; aktif: string;
   );
 }
 
-export function DaftarMateri({ materi }: { materi: Materi[] }) {
+export function DaftarMateri({ materi, hapus }: { materi: Materi[]; hapus?: (m: Materi) => void }) {
   return (
     <>
       {!materi.length && <p>Belum ada materi</p>}
@@ -64,6 +64,7 @@ export function DaftarMateri({ materi }: { materi: Materi[] }) {
             {m.file_path && <button className="text-blue-600"
               onClick={() => buka("materi", m.file_path!, `${m.judul}.${ext(m.file_path!)}`)}>Unduh</button>}
             {m.tautan && <a className="text-blue-600" href={m.tautan} target="_blank">Buka tautan</a>}
+            {hapus && <button className="ml-auto font-bold text-red-600" onClick={() => hapus(m)}>Hapus</button>}
           </div>
         </div>
       ))}

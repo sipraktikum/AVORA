@@ -4,9 +4,10 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Form from "../../../Form";
 import Mahasiswa from "../../../Mahasiswa";
+import { hapusMateri, hapusTugas, hapusJawaban } from "../../../hapus";
 import { supabase, ambilMateri, buka, waktu, kartu, kotak, Tab, DaftarMateri, Soal, LinkTugas, Materi } from "../../../ui";
 
-type Kumpul = { dikunci: boolean; id: string; mahasiswa_id: string; file_path: string | null; tautan: string | null; dikumpulkan_pada: string; nilai: number | null };
+type Kumpul = { dikunci: boolean; id: string; mahasiswa_id: string; file_path: string | null; tautan: string | null; dikumpulkan_pada: string; nilai: number | null; file_dihapus: boolean };
 type Tugas = { perpanjangan: { mahasiswa_id: string; sampai: string }[]; tautan: string | null; file_path: string | null; id: string; judul: string; instruksi: string | null; deadline: string; pengumpulan: Kumpul[] };
 type Anggota = { mahasiswa_id: string; profiles: { nama: string; npm: string } };
 
@@ -24,7 +25,7 @@ export default function Kelas() {
     Promise.all([
       supabase.from("kelas").select("nama").eq("id", id).single(),
       ambilMateri(id),
-      supabase.from("tugas").select("id, judul, instruksi, deadline, file_path, tautan, perpanjangan(mahasiswa_id, sampai), pengumpulan(dikunci, id, mahasiswa_id, file_path, tautan, dikumpulkan_pada, nilai)")
+      supabase.from("tugas").select("id, judul, instruksi, deadline, file_path, tautan, perpanjangan(mahasiswa_id, sampai), pengumpulan(dikunci, id, mahasiswa_id, file_path, tautan, dikumpulkan_pada, nilai, file_dihapus)")
         .eq("kelas_id", id).order("deadline"),
       supabase.from("anggota_kelas").select("mahasiswa_id, profiles(nama, npm)").eq("kelas_id", id),
     ]).then(([k, m, t, a]) => {
@@ -64,6 +65,13 @@ export default function Kelas() {
     muat();
   }
 
+  async function hapus(tanya: string, aksi: () => Promise<string>) {
+    if (!confirm(`${tanya}\n\nTidak bisa dikembalikan.`)) return;
+    const galat = await aksi();
+    alert(galat || "Berhasil dihapus");
+    muat();
+  }
+
   const t = tugas.find((x) => x.id === dipilih) ?? tugas[0];
 
   return (
@@ -72,7 +80,7 @@ export default function Kelas() {
       <h1 className="text-2xl font-bold">{nama}</h1>
       <Tab daftar={["Materi", "Tugas", "Nilai", "Mahasiswa"]} aktif={tab} pilih={setTab} />
 
-      {tab === "Materi" && <><Form key="m" jenis="materi" kelasId={id} selesai={muat} /><DaftarMateri materi={materi} /></>}
+      {tab === "Materi" && <><Form key="m" jenis="materi" kelasId={id} selesai={muat} /><DaftarMateri materi={materi} hapus={(m) => hapus(`Hapus materi "${m.judul}" dari kelas ini?`, () => hapusMateri(m.id, id, m.file_path))} /></>}
 
       {tab === "Mahasiswa" && <Mahasiswa kelasId={id} />}
 
@@ -86,6 +94,9 @@ export default function Kelas() {
               <LinkTugas url={x.tautan} /><Soal path={x.file_path} judul={x.judul} />
               <p>Deadline: {waktu(x.deadline)}</p>
               <p>{x.pengumpulan.length} dari {anggota.length} mahasiswa mengumpulkan</p>
+              <button className="self-start font-bold text-red-600" onClick={() => hapus(
+                `Hapus tugas "${x.judul}"? Semua jawaban DAN NILAI tugas ini ikut terhapus.`,
+                () => hapusTugas(x.id, x.file_path))}>Hapus tugas</button>
             </div>
           ))}
         </>
@@ -102,6 +113,9 @@ export default function Kelas() {
             <input className={kotak} type="datetime-local" value={baru} onChange={(e) => setBaru(e.target.value)} />
             <button className="self-start text-blue-600" onClick={() => perpanjang(t.id)}>Perpanjang untuk semua</button>
             <button className="self-start font-bold text-red-600" onClick={() => kunci(t.pengumpulan.filter((x) => !x.dikunci).map((x) => x.id))}>🔒 Kunci semua yang sudah mengumpulkan</button>
+            <button className="self-start font-bold text-red-600" onClick={() => hapus(
+              `Hapus semua file PDF jawaban "${t.judul}"? Nilai tetap tersimpan. Unduh dulu kalau masih perlu.`,
+              () => hapusJawaban(t.id))}>Hapus file jawaban (nilai tetap)</button>
           </div>
           {anggota.map((a) => {
             const p = t.pengumpulan.find((x) => x.mahasiswa_id === a.mahasiswa_id);
@@ -117,7 +131,8 @@ export default function Kelas() {
                     {p.dikunci || p.nilai !== null
                       ? <p className="font-bold">🔒 Terkunci</p>
                       : <button className="self-start text-red-600" onClick={() => kunci([p.id])}>Kunci jawaban</button>}
-                    {p.file_path && <button className="self-start text-blue-600" onClick={() => buka("tugas", p.file_path!)}>Buka file</button>}
+                    {p.file_dihapus ? <p>File sudah dihapus</p>
+                      : p.file_path && <button className="self-start text-blue-600" onClick={() => buka("tugas", p.file_path!)}>Buka file</button>}
                     {p.tautan && <a className="self-start text-blue-600" href={p.tautan} target="_blank" rel="noreferrer">Buka link</a>}
                     <input className={kotak} type="number" min={0} max={100} placeholder="Nilai"
                       defaultValue={p.nilai ?? ""} onBlur={(e) => beriNilai(p.id, e.target.value)} />
