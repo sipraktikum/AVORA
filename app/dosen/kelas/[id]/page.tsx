@@ -4,10 +4,10 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Form from "../../../Form";
 import Mahasiswa from "../../../Mahasiswa";
-import { supabase, ambilMateri, buka, waktu, kartu, kotak, Tab, DaftarMateri, Soal, Materi } from "../../../ui";
+import { supabase, ambilMateri, buka, waktu, kartu, kotak, Tab, DaftarMateri, Soal, LinkTugas, Materi } from "../../../ui";
 
-type Kumpul = { id: string; mahasiswa_id: string; file_path: string | null; tautan: string | null; dikumpulkan_pada: string; nilai: number | null };
-type Tugas = { file_path: string | null; id: string; judul: string; instruksi: string | null; deadline: string; pengumpulan: Kumpul[] };
+type Kumpul = { dikunci: boolean; id: string; mahasiswa_id: string; file_path: string | null; tautan: string | null; dikumpulkan_pada: string; nilai: number | null };
+type Tugas = { perpanjangan: { mahasiswa_id: string; sampai: string }[]; tautan: string | null; file_path: string | null; id: string; judul: string; instruksi: string | null; deadline: string; pengumpulan: Kumpul[] };
 type Anggota = { mahasiswa_id: string; profiles: { nama: string; npm: string } };
 
 export default function Kelas() {
@@ -18,12 +18,13 @@ export default function Kelas() {
   const [tugas, setTugas] = useState<Tugas[]>([]);
   const [anggota, setAnggota] = useState<Anggota[]>([]);
   const [dipilih, setDipilih] = useState("");
+  const [baru, setBaru] = useState("");
 
   const muat = useCallback(() => {
     Promise.all([
       supabase.from("kelas").select("nama").eq("id", id).single(),
       ambilMateri(id),
-      supabase.from("tugas").select("id, judul, instruksi, deadline, file_path, pengumpulan(id, mahasiswa_id, file_path, tautan, dikumpulkan_pada, nilai)")
+      supabase.from("tugas").select("id, judul, instruksi, deadline, file_path, tautan, perpanjangan(mahasiswa_id, sampai), pengumpulan(dikunci, id, mahasiswa_id, file_path, tautan, dikumpulkan_pada, nilai)")
         .eq("kelas_id", id).order("deadline"),
       supabase.from("anggota_kelas").select("mahasiswa_id, profiles(nama, npm)").eq("kelas_id", id),
     ]).then(([k, m, t, a]) => {
@@ -39,6 +40,26 @@ export default function Kelas() {
   async function beriNilai(kumpulId: string, teks: string) {
     if (teks === "") return;
     const { error } = await supabase.from("pengumpulan").update({ nilai: Number(teks) }).eq("id", kumpulId);
+    if (error) alert(error.message);
+    muat();
+  }
+
+  async function perpanjang(tugas_id: string, mahasiswa_id?: string) {
+    if (!baru) return alert("Isi dulu batas waktu baru di atas");
+    const waktuBaru = new Date(baru + "+07:00");
+    if (waktuBaru.getTime() <= Date.now()) return alert("Batas baru harus setelah sekarang");
+    const sampai = waktuBaru.toISOString();
+    const { error } = mahasiswa_id
+      ? await supabase.from("perpanjangan").upsert({ tugas_id, mahasiswa_id, sampai })
+      : await supabase.from("tugas").update({ deadline: sampai }).eq("id", tugas_id);
+    alert(error ? error.message : "Tenggat diperpanjang");
+    muat();
+  }
+
+  async function kunci(ids: string[]) {
+    if (!ids.length) return alert("Tidak ada jawaban yang bisa dikunci");
+    if (!confirm(`Kunci ${ids.length} jawaban? Kunci tidak bisa dibuka lagi.`)) return;
+    const { error } = await supabase.from("pengumpulan").update({ dikunci: true }).in("id", ids);
     if (error) alert(error.message);
     muat();
   }
@@ -62,7 +83,7 @@ export default function Kelas() {
             <div key={x.id} className={kartu}>
               <p className="font-bold">{x.judul}</p>
               <p className="whitespace-pre-wrap">{x.instruksi}</p>
-              <Soal path={x.file_path} judul={x.judul} />
+              <LinkTugas url={x.tautan} /><Soal path={x.file_path} judul={x.judul} />
               <p>Deadline: {waktu(x.deadline)}</p>
               <p>{x.pengumpulan.length} dari {anggota.length} mahasiswa mengumpulkan</p>
             </div>
@@ -75,14 +96,27 @@ export default function Kelas() {
           <select className={kotak} value={t.id} onChange={(e) => setDipilih(e.target.value)}>
             {tugas.map((x) => <option key={x.id} value={x.id}>{x.judul}</option>)}
           </select>
+          <div className={kartu}>
+            <p>Deadline: {waktu(t.deadline)}</p>
+            <label className="font-bold">Batas waktu baru (WIB)</label>
+            <input className={kotak} type="datetime-local" value={baru} onChange={(e) => setBaru(e.target.value)} />
+            <button className="self-start text-blue-600" onClick={() => perpanjang(t.id)}>Perpanjang untuk semua</button>
+            <button className="self-start font-bold text-red-600" onClick={() => kunci(t.pengumpulan.filter((x) => !x.dikunci).map((x) => x.id))}>🔒 Kunci semua yang sudah mengumpulkan</button>
+          </div>
           {anggota.map((a) => {
             const p = t.pengumpulan.find((x) => x.mahasiswa_id === a.mahasiswa_id);
+            const e = t.perpanjangan.find((x) => x.mahasiswa_id === a.mahasiswa_id);
             return (
               <div key={t.id + a.mahasiswa_id} className={kartu}>
                 <p className="font-bold">{a.profiles.nama} ({a.profiles.npm})</p>
+                {e && <p>Diperpanjang sampai {waktu(e.sampai)}</p>}
+                <button className="self-start text-blue-600" onClick={() => perpanjang(t.id, a.mahasiswa_id)}>Perpanjang mahasiswa ini</button>
                 {!p ? <p className="text-red-600">Belum mengumpulkan</p> : (
                   <>
                     <p>{waktu(p.dikumpulkan_pada)}{new Date(p.dikumpulkan_pada) > new Date(t.deadline) && " (terlambat)"}</p>
+                    {p.dikunci || p.nilai !== null
+                      ? <p className="font-bold">🔒 Terkunci</p>
+                      : <button className="self-start text-red-600" onClick={() => kunci([p.id])}>Kunci jawaban</button>}
                     {p.file_path && <button className="self-start text-blue-600" onClick={() => buka("tugas", p.file_path!)}>Buka file</button>}
                     {p.tautan && <a className="self-start text-blue-600" href={p.tautan} target="_blank" rel="noreferrer">Buka link</a>}
                     <input className={kotak} type="number" min={0} max={100} placeholder="Nilai"

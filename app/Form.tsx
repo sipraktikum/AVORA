@@ -9,6 +9,7 @@ export default function Form({ jenis, kelasId, selesai }:
   const [judul, setJudul] = useState("");
   const [isi, setIsi] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [link, setLink] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pesan, setPesan] = useState("");
 
@@ -19,6 +20,8 @@ export default function Form({ jenis, kelasId, selesai }:
 
   async function kirimTugas() {
     if (!deadline) return "Isi deadline";
+    let tautan = link.trim();
+    if (tautan && !/^https?:\/\//i.test(tautan)) tautan = `https://${tautan}`;
     let file_path: string | null = null;
     if (file) {
       if (file.size > 5 * 1024 * 1024) return "File maksimal 5 MB";
@@ -29,7 +32,7 @@ export default function Form({ jenis, kelasId, selesai }:
       if (error) return error.message;
     }
     const { error } = await supabase.from("tugas").insert(pilih.map((kelas_id) => ({
-      kelas_id, file_path, judul: judul.trim(), instruksi: isi,
+      kelas_id, file_path, tautan: tautan || null, judul: judul.trim(), instruksi: isi,
       deadline: new Date(deadline + "+07:00").toISOString() })));
     return error?.message;
   }
@@ -58,7 +61,7 @@ export default function Form({ jenis, kelasId, selesai }:
     setPesan("Mengirim...");
     const galat = jenis === "tugas" ? await kirimTugas() : await kirimMateri();
     if (galat) return setPesan(galat);
-    setJudul(""); setIsi("");
+    setJudul(""); setIsi(""); setLink("");
     setPesan("Berhasil dikirim");
     selesai?.();
   }
@@ -70,6 +73,8 @@ export default function Form({ jenis, kelasId, selesai }:
       {jenis === "tugas" ? (
         <>
           <textarea className={kotak} rows={3} placeholder="Instruksi" value={isi} onChange={(e) => setIsi(e.target.value)} />
+          <label>Link video atau bahan (opsional)</label>
+          <input className={kotak} type="url" placeholder="https://youtube.com/..." value={link} onChange={(e) => setLink(e.target.value)} />
           <label>File soal (opsional, maks. 5 MB)</label>
           <input className={kotak} type="file" accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           <label>Deadline (WIB)</label>

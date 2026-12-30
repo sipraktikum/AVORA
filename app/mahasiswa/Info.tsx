@@ -22,7 +22,7 @@ export default function Info({ kelasId, tab }: { kelasId: string; tab: string })
         supabase.from("pertemuan").select("id, nomor, materi_rencana, materi_realisasi, presensi(status)").eq("kelas_id", kelasId).order("nomor"),
         supabase.from("komponen").select("*, nilai_komponen(nilai)").eq("kelas_id", kelasId).order("urutan"),
         supabase.from("kelas").select("nilai_dibagikan").eq("id", kelasId).single(),
-        supabase.from("tugas").select("deadline, pengumpulan(mahasiswa_id, nilai)").eq("kelas_id", kelasId),
+        supabase.from("tugas").select("deadline, pengumpulan(mahasiswa_id, nilai), perpanjangan(mahasiswa_id, sampai)").eq("kelas_id", kelasId),
       ]);
       const error = j.error || p.error || k.error || c.error || t.error;
       if (error) return setPesan(`Gagal memuat: ${error.message}`);

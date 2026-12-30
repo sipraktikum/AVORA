@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
+import { Tenggat } from "../ui";
 
 type Kelas = { id: string; nama: string };
-type Tugas = { id: string; judul: string; deadline: string; kelas_id: string; pengumpulan: { id: string }[] };
+type Tugas = { id: string; judul: string; deadline: string; kelas_id: string; pengumpulan: { id: string }[]; perpanjangan: { sampai: string }[] };
 const supabase = createClient();
 
 export default function Mahasiswa() {
@@ -23,7 +24,7 @@ export default function Mahasiswa() {
       const [p, k, t] = await Promise.all([
         supabase.from("profiles").select("nama").eq("id", u.user.id).single(),
         supabase.from("kelas").select("id, nama").order("nama"),
-        supabase.from("tugas").select("id, judul, deadline, kelas_id, pengumpulan(id)").order("deadline"),
+        supabase.from("tugas").select("id, judul, deadline, kelas_id, pengumpulan(id), perpanjangan(sampai)").order("deadline"),
       ]);
       const error = p.error || k.error || t.error;
       if (error) return setPesan(error.message);
@@ -75,9 +76,8 @@ export default function Mahasiswa() {
             <Link key={t.id} href={`/mahasiswa/kelas/${t.kelas_id}`} className="rounded-lg border p-4">
               <p className="font-bold">{t.judul}</p>
               <p className="text-sm text-gray-500">{kelas.find((k) => k.id === t.kelas_id)?.nama}</p>
-              <p className="text-sm font-bold text-orange-600">
-                Deadline {new Date(t.deadline).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB
-              </p>
+              <Tenggat className="text-sm font-bold text-orange-600"
+                batas={new Date(Math.max(Date.parse(t.deadline), Date.parse(t.perpanjangan[0]?.sampai ?? t.deadline))).toISOString()} />
             </Link>
           ))}
         </section>

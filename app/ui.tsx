@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 
 export const supabase = createClient();
@@ -70,6 +71,11 @@ export function DaftarMateri({ materi }: { materi: Materi[] }) {
   );
 }
 
+export function LinkTugas({ url }: { url: string | null }) {
+  if (!url) return null;
+  return <a className="self-start text-blue-600" href={url} target="_blank" rel="noreferrer">▶ Buka link video / bahan</a>;
+}
+
 export function Soal({ path, judul }: { path: string | null; judul: string }) {
   if (!path) return null;
   return (
@@ -77,5 +83,20 @@ export function Soal({ path, judul }: { path: string | null; judul: string }) {
       {ext(path) !== "doc" && <button className="text-blue-600" onClick={() => lihat(path)}>Lihat soal</button>}
       <button className="text-blue-600" onClick={() => buka("materi", path, `${judul}.${ext(path)}`)}>Unduh soal</button>
     </div>
+  );
+}
+
+export function Tenggat({ batas, sudah, className = "" }: { batas: string; sudah?: boolean; className?: string }) {
+  const [kini, setKini] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setKini(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+  const sisa = Date.parse(batas) - kini;
+  const mepet = !sudah && sisa > 0 && sisa <= 60 * 60 * 1000;
+  return (
+    <p className={mepet ? "kedip" : className}>
+      Deadline: {waktu(batas)}{mepet && ` (sisa ${Math.ceil(sisa / 60000)} menit!)`}
+    </p>
   );
 }

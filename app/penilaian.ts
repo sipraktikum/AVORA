@@ -1,13 +1,13 @@
 import { supabase } from "./ui";
 
 export type Komponen = { id: string; kelas_id: string; nama: string; bobot: number; urutan: number; dari_tugas: boolean };
-type Tugas = { deadline: string; pengumpulan: { mahasiswa_id: string; nilai: number | null }[] };
+type Tugas = { deadline: string; perpanjangan?: { mahasiswa_id: string; sampai: string }[]; pengumpulan: { mahasiswa_id: string; nilai: number | null }[] };
 
 export async function ambilNilai(kelasId: string) {
   const [k, a, t] = await Promise.all([
     supabase.from("komponen").select("*, nilai_komponen(npm, nilai)").eq("kelas_id", kelasId).order("urutan"),
     supabase.from("anggota_kelas").select("mahasiswa_id, profiles(nama, npm)").eq("kelas_id", kelasId),
-    supabase.from("tugas").select("deadline, pengumpulan(mahasiswa_id, nilai)").eq("kelas_id", kelasId),
+    supabase.from("tugas").select("deadline, pengumpulan(mahasiswa_id, nilai), perpanjangan(mahasiswa_id, sampai)").eq("kelas_id", kelasId),
   ]);
   const error = k.error || a.error || t.error;
   if (error) throw new Error(error.message);
@@ -22,7 +22,10 @@ export function rataTugas(tugas: Tugas[], mahasiswaId: string | undefined) {
   for (const t of tugas) {
     const p = t.pengumpulan.find((x) => x.mahasiswa_id === mahasiswaId);
     if (p) { if (p.nilai === null) return null; angka.push(Number(p.nilai)); }
-    else if (new Date(t.deadline).getTime() < Date.now()) angka.push(0);
+    else {
+      const e = t.perpanjangan?.find((x) => x.mahasiswa_id === mahasiswaId);
+      if (Math.max(Date.parse(t.deadline), e ? Date.parse(e.sampai) : 0) < Date.now()) angka.push(0);
+    }
   }
   return angka.length ? angka.reduce((a, b) => a + b, 0) / angka.length : null;
 }

@@ -17,6 +17,9 @@ export default function Perkuliahan() {
   const [isi, setIsi] = useState<Record<string, string>>({});
   const [jumlah, setJumlah] = useState("16");
   const [pesan, setPesan] = useState("");
+  const [rps, setRps] = useState<{ file: File; url: string } | null>(null);
+  const [kirim, setKirim] = useState(false);
+  const [versi, setVersi] = useState(0);
 
   async function muatKelas() {
     const { data, error } = await supabase.from("kelas").select("id, nama, rps_path, npm_diizinkan(npm)").order("nama");
@@ -43,7 +46,17 @@ export default function Perkuliahan() {
   const k = kelas.find((x) => x.id === kelasId);
   const npm = (k?.npm_diizinkan.map((x) => x.npm) ?? []).sort();
 
+  function pilihRps(f: File | undefined) {
+    if (rps) URL.revokeObjectURL(rps.url);
+    setRps(null);
+    if (!f) return setVersi((v) => v + 1);
+    if (f.type !== "application/pdf" || f.size > 5 * 1024 * 1024) return setPesan("RPS harus PDF, maksimal 5 MB");
+    setPesan("");
+    setRps({ file: f, url: URL.createObjectURL(f) });
+  }
+
   function pilihKelas(id: string) {
+    pilihRps(undefined);
     setKelasId(id); setP(null); setDaftar([]); setPesan("");
     if (id) muat(id);
   }
@@ -62,26 +75,39 @@ export default function Perkuliahan() {
     muat(kelasId);
   }
 
-  async function unggah(f: File | undefined) {
-    if (!f) return;
-    if (f.type !== "application/pdf" || f.size > 5 * 1024 * 1024) return setPesan("RPS harus PDF, maksimal 5 MB");
+  async function unggah() {
+    if (!rps || kirim) return;
+    const f = rps.file;
+    setKirim(true);
     const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return setPesan("Silakan login ulang");
+    if (!u.user) { setKirim(false); return setPesan("Silakan login ulang"); }
     const path = `${u.user.id}/rps-${Date.now()}.pdf`;
     let { error }: { error: { message: string } | null } = await supabase.storage.from("materi").upload(path, f);
     if (!error) error = (await supabase.from("kelas").update({ rps_path: path }).eq("id", kelasId)).error;
     setPesan(error ? `Gagal: ${error.message}` : "RPS diunggah");
+    setKirim(false);
+    if (!error) pilihRps(undefined);
     muatKelas();
   }
 
-  async function simpan() {
+  // presensi: "semua" = semua hadir, "pilihan" = yang dicentang tidak masuk, "tanpa" = materi saja
+  async function simpan(presensi: "semua" | "pilihan" | "tanpa") {
     if (!p) return;
-    let { error } = await supabase.from("pertemuan").update({
+    const absen = presensi !== "tanpa";
+    if (absen && !npm.length) return setPesan("Belum ada mahasiswa di kelas ini");
+    if (presensi === "semua" && Object.values(isi).some((s) => s !== "Hadir") && !confirm("Tandai SEMUA mahasiswa hadir?")) return;
+    const hasil: Record<string, string> = Object.fromEntries(npm.map((n) => [n, presensi === "semua" ? "Hadir" : isi[n] ?? "Hadir"]));
+    const data = {
       materi_rencana: p.materi_rencana, materi_realisasi: p.materi_realisasi,
-      tanggal_realisasi: p.tanggal_realisasi || null, status: p.status }).eq("id", p.id);
-    const baris = npm.filter((x) => isi[x]).map((x) => ({ pertemuan_id: p.id, npm: x, status: isi[x] }));
-    if (!error && baris.length) error = (await supabase.from("presensi").upsert(baris)).error;
-    setPesan(error ? `Gagal: ${error.message}` : `Pertemuan ${p.nomor} disimpan, presensi ${baris.length} mahasiswa`);
+      tanggal_realisasi: p.tanggal_realisasi || (absen ? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }) : null),
+      status: absen ? "terlaksana" : p.status };
+    let { error } = await supabase.from("pertemuan").update(data).eq("id", p.id);
+    if (!error && absen) error = (await supabase.from("presensi").upsert(npm.map((n) => ({ pertemuan_id: p.id, npm: n, status: hasil[n] })))).error;
+    if (error) return setPesan(`Gagal: ${error.message}`);
+    const masuk = npm.filter((n) => hasil[n] === "Hadir").length;
+    setPesan(absen ? `Pertemuan ${p.nomor} disimpan: ${masuk} hadir, ${npm.length - masuk} tidak masuk` : `Materi pertemuan ${p.nomor} disimpan`);
+    setP({ ...p, ...data });
+    if (absen) setIsi(hasil);
     muat(kelasId);
   }
 
@@ -109,7 +135,15 @@ export default function Perkuliahan() {
           <div className={kartu}>
             <p className="font-bold">RPS</p>
             {k.rps_path && <button className="self-start text-blue-600" onClick={() => buka("materi", k.rps_path!)}>Buka RPS</button>}
-            <input key={k.id + k.rps_path} type="file" accept=".pdf" onChange={(e) => unggah(e.target.files?.[0])} />
+            <input key={k.id + k.rps_path + versi} type="file" accept=".pdf" onChange={(e) => pilihRps(e.target.files?.[0])} />
+            {rps && (
+              <>
+                <p>Belum dikirim: {rps.file.name}</p>
+                <a className="self-start text-blue-600" href={rps.url} target="_blank" rel="noreferrer">Lihat dulu</a>
+                <button className={tombol} disabled={kirim} onClick={unggah}>{kirim ? "Mengirim..." : "Kirim RPS"}</button>
+                <button className="self-start text-red-600" disabled={kirim} onClick={() => pilihRps(undefined)}>Batal</button>
+              </>
+            )}
           </div>
           <div className={kartu}>
             <label>Jumlah pertemuan</label>
@@ -133,16 +167,26 @@ export default function Perkuliahan() {
                 <option value="rencana">Rencana</option><option value="terlaksana">Terlaksana</option><option value="ditunda">Ditunda</option>
               </select>
               <p className="font-bold">Presensi</p>
-              <button className="self-start text-blue-600" onClick={() => setIsi(Object.fromEntries(npm.map((n) => [n, "Hadir"])))}>Tandai semua hadir</button>
-              {npm.map((n) => (
-                <label key={n} className="flex flex-col gap-1">{nama[n] ?? "Belum daftar"} ({n})
-                  <select value={isi[n] ?? ""} onChange={(e) => setIsi({ ...isi, [n]: e.target.value })}>
-                    <option value="" disabled>Belum diisi</option>
-                    {STATUS.map((s) => <option key={s}>{s}</option>)}
-                  </select>
-                </label>
-              ))}
-              <button className={tombol} onClick={simpan}>Simpan pertemuan</button>
+              <button className={tombol} onClick={() => simpan("semua")}>✓ Masuk semua (langsung simpan)</button>
+              <p className="text-sm text-gray-500">Atau centang yang tidak masuk. Yang tidak dicentang dihitung hadir.</p>
+              {npm.map((n) => {
+                const tidak = !!isi[n] && isi[n] !== "Hadir";
+                return (
+                  <div key={n} className="flex items-center gap-3">
+                    <label className="flex flex-1 items-center gap-2">
+                      <input type="checkbox" checked={tidak} onChange={(e) => setIsi({ ...isi, [n]: e.target.checked ? "Alfa" : "Hadir" })} />
+                      {nama[n] ?? "Belum daftar"} ({n})
+                    </label>
+                    {tidak && (
+                      <select aria-label={`Keterangan ${n}`} value={isi[n]} onChange={(e) => setIsi({ ...isi, [n]: e.target.value })}>
+                        {STATUS.slice(1).map((s) => <option key={s}>{s}</option>)}
+                      </select>
+                    )}
+                  </div>
+                );
+              })}
+              <button className={tombol} onClick={() => simpan("pilihan")}>Simpan presensi</button>
+              <button className="self-start text-blue-600" onClick={() => simpan("tanpa")}>Simpan materi saja (tanpa presensi)</button>
             </div>
           )}
           <h2 className="text-lg font-black">Rekap presensi</h2>

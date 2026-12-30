@@ -22,6 +22,11 @@ export default function Mahasiswa({ kelasId }: { kelasId: string }) {
     muat();
   }
 
+  async function kodeReset(x: string) {
+    const { data, error } = await supabase.rpc("buat_kode_reset", { p_npm: x });
+    setPesan(error ? error.message : `Kode reset ${x}: ${data} (berlaku 24 jam, kirim secara pribadi)`);
+  }
+
   async function hapus(x: string) {
     if (!confirm(`Cabut akses NPM ${x}?`)) return;
     const { error } = await supabase.from("npm_diizinkan").delete().match({ kelas_id: kelasId, npm: x });
@@ -39,7 +44,10 @@ export default function Mahasiswa({ kelasId }: { kelasId: string }) {
       {npm.map((x) => (
         <div key={x} className="flex justify-between rounded-lg border p-4">
           <span>{x}</span>
-          <button className="text-red-600" onClick={() => hapus(x)}>Cabut</button>
+          <div className="flex gap-4">
+            <button className="text-blue-600" onClick={() => kodeReset(x)}>Kode reset</button>
+            <button className="text-red-600" onClick={() => hapus(x)}>Cabut</button>
+          </div>
         </div>
       ))}
     </>
