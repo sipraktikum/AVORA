@@ -1,0 +1,40 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Award, CalendarDays, ClipboardList, GraduationCap, Home, LogOut, PlusCircle } from "lucide-react";
+import { createClient } from "@/utils/supabase/client";
+
+export default function Nav() {
+  const path = usePathname();
+  const dosen = path.startsWith("/dosen");
+  if (!dosen && !path.startsWith("/mahasiswa")) return null;
+
+  const menu = dosen
+    ? [["/dosen", "Beranda", Home], ["/dosen/matkul", "Matkul", GraduationCap], ["/dosen/jadwal", "Jadwal", CalendarDays],
+       ["/dosen/perkuliahan", "Kuliah", ClipboardList], ["/dosen/nilai", "Nilai", Award], ["/dosen/tambah", "Tambah", PlusCircle]] as const
+    : [["/mahasiswa", "Kelas", Home]] as const;
+
+  async function keluar() {
+    await createClient().auth.signOut();
+    window.location.assign("/login");
+  }
+
+  const item = "flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold"
+    + " md:flex-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-3 md:text-sm";
+  return (
+    <>
+      <header className={`sticky top-0 z-10 bg-indigo-600 px-5 py-4 text-lg font-black text-white shadow md:pl-60`}>SIAKUS</header>
+      <nav className={`fixed inset-x-3 bottom-3 z-20 mx-auto flex max-w-md rounded-3xl bg-white p-2 shadow-xl md:inset-y-0 md:left-0 md:right-auto md:!bottom-0 md:w-56 md:flex-col md:justify-start md:gap-1 md:rounded-none md:!bg-[#17324d] md:p-3 md:pt-6`}>
+        {menu.map(([href, label, Ikon]) => {
+          const aktif = path === href || (href === menu[0][0] && path.includes("/kelas/"));
+          return (
+            <Link key={href} href={href} className={`${item} ${aktif ? "bg-indigo-100 text-indigo-700" : `text-gray-500 md:text-slate-200`}`}>
+              <Ikon size={22} />{label}
+            </Link>
+          );
+        })}
+        <button onClick={keluar} className={`${item} text-red-500`}><LogOut size={22} />Keluar</button>
+      </nav>
+    </>
+  );
+}

@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+body {
+  background: linear-gradient(180deg, #eef2ff, #f8f7ff 40%, #f5f3ff) fixed;
+  color: #111827; font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100dvh; overflow-wrap: anywhere;
+}
+main { width: 100%; padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)) !important; }
+main * { min-width: 0; }
+h1 { font-weight: 900 !important; letter-spacing: -0.02em; line-height: 1.2; }
+
+header { padding-top: calc(1rem + env(safe-area-inset-top)) !important;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+  border-radius: 0 0 1.5rem 1.5rem; }
+nav.fixed { bottom: calc(0.75rem + env(safe-area-inset-bottom)) !important;
+  background: rgb(255 255 255 / 0.92) !important; backdrop-filter: blur(12px); }
+
+input:not([type="checkbox"]), textarea, select {
+  width: 100%; max-width: 100%; font-size: 16px; background: white;
+  border: 1.5px solid #e5e7eb !important; border-radius: 1rem !important;
+  padding: 0.8rem 1rem !important; transition: border-color .2s, box-shadow .2s;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: #818cf8 !important; box-shadow: 0 0 0 4px #e0e7ff;
+}
+input[type="checkbox"] { width: 1.3rem; height: 1.3rem; accent-color: #4f46e5; flex-shrink: 0; }
+input[type="file"] { border-style: dashed !important; font-size: 14px; }
+input[type="file"]::file-selector-button {
+  border: 0; border-radius: .75rem; background: #e0e7ff; color: #4338ca;
+  font-weight: 700; padding: .5rem .8rem; margin-right: .75rem;
+}
+
+div.rounded-lg.border, details.rounded-lg.border, a.rounded-lg.border {
+  background: white; border: 1px solid #eef2ff; border-radius: 1.5rem;
+  box-shadow: 0 8px 24px rgb(79 70 229 / 0.08);
+  animation: muncul .35s ease both; transition: transform .2s, box-shadow .2s;
+}
+a.rounded-lg.border:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(79 70 229 / 0.15); }
+
+button, a { transition: transform .15s, background-color .2s, color .2s; }
+main button { min-height: 2.75rem; cursor: pointer; }
+button:active, a:active { transform: scale(0.96); }
+button.bg-blue-600 {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border-radius: 1rem; font-weight: 700; box-shadow: 0 8px 18px rgb(99 102 241 / 0.3);
+}
+.text-blue-600 { color: #4f46e5; font-weight: 600; }
+
+main.max-w-sm {
+  background: white; padding: 1.75rem !important; border-radius: 2rem;
+  box-shadow: 0 16px 48px rgb(79 70 229 / 0.15);
+  margin-top: 2rem; width: calc(100% - 2rem);
+}
+
+@media (max-width: 420px) {
+  div.overflow-x-auto > button { padding-inline: .35rem; font-size: .75rem; }
+}
+@keyframes muncul { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print {
+  header, nav { display: none !important; }
+  div.md\:pl-56 { padding-left: 0; }
+  body { background: white; }
+}

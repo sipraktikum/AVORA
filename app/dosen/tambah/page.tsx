@@ -1,0 +1,33 @@
+"use client";
+import { useState } from "react";
+import { supabase, kartu, kotak, tombol } from "../../ui";
+import { pecah, simpanNpm } from "../../npm";
+
+export default function Tambah() {
+  const [nama, setNama] = useState("");
+  const [daftar, setDaftar] = useState("");
+  const [pesan, setPesan] = useState("");
+
+  async function buat() {
+    if (!nama.trim() || !pecah(daftar).length) return setPesan("Isi nama kelas dan NPM");
+    setPesan("Menyimpan...");
+    const { data, error } = await supabase.from("kelas").insert({ nama: nama.trim() }).select("id").single();
+    if (error) return setPesan(error.message);
+    const galat = await simpanNpm(data.id, daftar);
+    if (galat) return setPesan(galat);
+    window.location.assign("/dosen");
+  }
+
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-3 p-4">
+      <h1 className="text-2xl font-bold">Tambah Kelas</h1>
+      <div className={kartu}>
+        <input className={kotak} placeholder="Nama kelas" value={nama} onChange={(e) => setNama(e.target.value)} />
+        <textarea className={kotak} rows={8} placeholder="Tempel daftar NPM (satu per baris)"
+          value={daftar} onChange={(e) => setDaftar(e.target.value)} />
+        <button className={tombol} onClick={buat}>Buat Kelas</button>
+        <p>{pesan}</p>
+      </div>
+    </main>
+  );
+}
