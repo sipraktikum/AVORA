@@ -26,7 +26,7 @@ export default function Lupa() {
       redirectTo: `${window.location.origin}/ganti-password`,
     });
     if (error) return setPesan(`Gagal: ${error.message}`);
-    setPesan("Kalau email terdaftar, link reset sudah dikirim. Buka di browser ini, cek juga folder spam.");
+    setPesan("Jika email terdaftar, link reset telah dikirim. Buka pada browser ini dan cek folder spam.");
   }
 
   const tab = (aktif: boolean) =>
@@ -41,13 +41,13 @@ export default function Lupa() {
       </div>
       {dosen ? (
         <>
-          <p>Link reset akan dikirim ke email kamu.</p>
+          <p>Link reset akan dikirim ke email anda.</p>
           <input className={kotak} type="email" placeholder="Email dosen" value={email} onChange={(e) => setEmail(e.target.value)} />
           <button className="rounded-lg bg-blue-600 p-3 text-white" onClick={kirimLink}>Kirim link reset</button>
         </>
       ) : (
         <>
-          <p>Minta kode reset ke dosen kamu.</p>
+          <p>Minta kode reset ke dosen anda.</p>
           <input className={kotak} inputMode="numeric" placeholder="NPM" value={f.npm} onChange={(e) => setF({ ...f, npm: e.target.value })} />
           <input className={kotak} placeholder="Kode dari dosen" value={f.kode} onChange={(e) => setF({ ...f, kode: e.target.value })} />
           <input className={kotak} type="password" placeholder="Password baru (min. 8)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />

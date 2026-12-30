@@ -8,7 +8,7 @@ import "./globals.css";
 const isi = Source_Sans_3({ subsets: ["latin"], variable: "--font-isi" });
 const judul = Source_Serif_4({ subsets: ["latin"], variable: "--font-judul" });
 
-export const metadata: Metadata = { title: "SIAKUS" };
+export const metadata: Metadata = { title: "AVORA" };
 export const viewport: Viewport = { themeColor: "#14284b", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import InputSandi from "../InputSandi";
-import { GraduationCap } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 export default function Login() {
@@ -26,9 +25,9 @@ export default function Login() {
   return (
     <main className="mx-auto mt-24 flex max-w-sm flex-col gap-3 p-4">
       <div className="text-center">
-        <GraduationCap size={48} className="mx-auto mb-2 text-indigo-600" aria-hidden />
-        <h1 className="text-2xl font-bold">SIAKUS</h1>
-        <p className="text-gray-500">Sistem Informasi Akademik</p>
+        <img src="/logo.png" alt="Logo AVORA" width={96} height={76} className="mx-auto mb-3" />
+        <h1 className="text-2xl font-bold">AVORA</h1>
+        <p className="text-gray-500">Academic Virtual Organization & Resource Administration</p>
       </div>
       <input className={kotak} placeholder="NPM (dosen: email)"
         value={id} onChange={(e) => setId(e.target.value)} />

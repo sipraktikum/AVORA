@@ -34,7 +34,7 @@ export default function Nav() {
     + " md:flex-none md:flex-row md:gap-3 md:rounded-xl md:px-3 md:py-3 md:text-sm";
   return (
     <>
-      <header className={`sticky top-0 z-10 bg-indigo-600 px-5 py-4 text-lg font-black text-white shadow md:pl-60`}>SIAKUS <span className="block text-xs font-normal opacity-80">Sistem Informasi Akademik</span></header>
+      <header className={`sticky top-0 z-10 bg-indigo-600 px-5 py-4 text-lg font-black text-white shadow md:pl-60`}><span className="flex items-center gap-3"><img src="/logo.png" alt="" width={44} height={36} className="box-content rounded-lg bg-white p-1" /><span>AVORA <span className="block text-xs font-normal opacity-80">Academic Virtual Organization & Resource Administration</span></span></span></header>
       <nav className={`fixed inset-x-3 bottom-3 z-20 mx-auto flex max-w-md rounded-3xl bg-white p-2 shadow-xl md:inset-y-0 md:left-0 md:right-auto md:!bottom-0 md:w-56 md:flex-col md:justify-start md:gap-1 md:rounded-none md:!bg-[#17324d] md:p-3 md:pt-6`}>
         {buka && (
           <div className="absolute inset-x-0 bottom-full mb-2 grid grid-cols-3 gap-1 rounded-3xl border bg-white p-2 shadow-xl md:hidden">
