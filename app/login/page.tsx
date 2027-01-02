@@ -18,6 +18,7 @@ export default function Login() {
     const { data: p, error: e } = await supabase
       .from("profiles").select("peran").eq("id", data.user.id).single();
     if (e) return setPesan(e.message);
+    if (p.peran !== "dosen") try { sessionStorage.setItem("baru-login", "1"); } catch {}
     window.location.href = p.peran === "dosen" ? "/dosen" : "/mahasiswa";
   }
 

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, kartu, kotak, tombol } from "../../ui";
 import { ambilNilai, rataTugas, nilaiAkhir, unduhCsv, Komponen } from "../../penilaian";
+import { tanya } from "../../dialog";
+import { ambilKelas } from "../../kelas";
 
 type Baris = { id: string; nama: string; bobot: string; dari_tugas: boolean };
 const CONTOH: Record<string, [string, number, boolean][]> = {
@@ -21,9 +23,9 @@ export default function Nilai() {
   const [bagi, setBagi] = useState(false);
 
   useEffect(() => {
-    supabase.from("kelas").select("id, nama").order("nama").then(({ data, error }) => {
+    ambilKelas().then(({ data, error }) => {
       if (error) setPesan(`Gagal memuat: ${error.message}`);
-      setKelas(data ?? []);
+      setKelas(data);
     });
   }, []);
 
@@ -52,7 +54,7 @@ export default function Nilai() {
     if (baris.some((b) => !b.nama.trim() || !(Number(b.bobot) > 0))) return setPesan("Setiap komponen perlu nama dan bobot di atas 0");
     if (Math.abs(total - 100) > 0.001) return setPesan(`Total bobot harus 100, sekarang ${total}`);
     const hapus = data!.komponen.filter((k) => !baris.some((b) => b.id === k.id));
-    if (hapus.length && !confirm(`Menghapus ${hapus.map((k) => k.nama).join(", ")} juga menghapus nilainya. Lanjutkan?`)) return;
+    if (hapus.length && !await tanya(`Menghapus ${hapus.map((k) => k.nama).join(", ")} juga menghapus nilainya. Lanjutkan?`)) return;
     let { error } = await supabase.from("komponen").upsert(baris.map((b, i) => (
       { id: b.id, kelas_id: kelasId, nama: b.nama.trim(), bobot: Number(b.bobot), urutan: i, dari_tugas: b.dari_tugas })));
     if (!error && hapus.length) error = (await supabase.from("komponen").delete().in("id", hapus.map((k) => k.id))).error;
@@ -90,8 +92,8 @@ export default function Nilai() {
       <h1 className="text-2xl">Penilaian</h1>
       <Link className="text-blue-600" href="/dosen/laporan">Buka laporan akademik</Link>
       <p role="status">{pesan}</p>
-      <select aria-label="Kelas" value={kelasId} onChange={(e) => { setKelasId(e.target.value); setPesan(""); muat(e.target.value); }}>
-        <option value="">Pilih kelas</option>
+      <select aria-label="Mata kuliah" value={kelasId} onChange={(e) => { setKelasId(e.target.value); setPesan(""); muat(e.target.value); }}>
+        <option value="">Pilih mata kuliah</option>
         {kelas.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
       </select>
       {data && (

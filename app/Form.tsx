@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase, kartu, kotak, tombol } from "./ui";
+import { ambilKelas } from "./kelas";
 
 export default function Form({ jenis, kelasId, selesai }:
   { jenis: "materi" | "tugas"; kelasId?: string; selesai?: () => void }) {
@@ -14,8 +15,7 @@ export default function Form({ jenis, kelasId, selesai }:
   const [pesan, setPesan] = useState("");
 
   useEffect(() => {
-    if (!kelasId) supabase.from("kelas").select("id, nama").order("nama")
-      .then(({ data }) => setKelas(data ?? []));
+    if (!kelasId) ambilKelas().then(({ data }) => setKelas(data));
   }, [kelasId]);
 
   async function kirimTugas() {
@@ -57,7 +57,7 @@ export default function Form({ jenis, kelasId, selesai }:
   }
 
   async function kirim() {
-    if (!judul.trim() || !pilih.length) return setPesan("Isi judul dan pilih kelas");
+    if (!judul.trim() || !pilih.length) return setPesan("Isi judul dan pilih mata kuliah");
     setPesan("Mengirim...");
     const galat = jenis === "tugas" ? await kirimTugas() : await kirimMateri();
     if (galat) return setPesan(galat);

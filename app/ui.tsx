@@ -58,7 +58,7 @@ export function DaftarMateri({ materi, hapus }: { materi: Materi[]; hapus?: (m: 
       {materi.map((m) => (
         <div key={m.id} className={kartu}>
           <p className="font-bold">{m.judul}</p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex gap-4">
             {m.file_path && ["pdf", "jpg", "jpeg", "png", "docx"].includes(ext(m.file_path)) &&
               <button className="text-blue-600" onClick={() => lihat(m.file_path!)}>Lihat</button>}
             {m.file_path && <button className="text-blue-600"

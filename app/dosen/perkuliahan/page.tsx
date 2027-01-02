@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase, kartu, kotak, tombol, buka } from "../../ui";
+import { tanya } from "../../dialog";
+import { label } from "../../kelas";
 
 type Presensi = { npm: string; status: string };
 type Pertemuan = { id: string; nomor: number; materi_rencana: string; tanggal_realisasi: string | null;
@@ -22,9 +24,9 @@ export default function Perkuliahan() {
   const [versi, setVersi] = useState(0);
 
   async function muatKelas() {
-    const { data, error } = await supabase.from("kelas").select("id, nama, rps_path, npm_diizinkan(npm)").order("nama");
+    const { data, error } = await supabase.from("kelas").select("id, nama, rps_path, npm_diizinkan(npm), rombel(nama)").order("nama");
     if (error) return setPesan(`Gagal memuat: ${error.message}`);
-    setKelas(data ?? []);
+    setKelas(((data ?? []) as unknown as (Kelas & { rombel: { nama: string } | null })[]).map((x) => ({ ...x, nama: label(x) })));
   }
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -95,7 +97,7 @@ export default function Perkuliahan() {
     if (!p) return;
     const absen = presensi !== "tanpa";
     if (absen && !npm.length) return setPesan("Belum ada mahasiswa di kelas ini");
-    if (presensi === "semua" && Object.values(isi).some((s) => s !== "Hadir") && !confirm("Tandai SEMUA mahasiswa hadir?")) return;
+    if (presensi === "semua" && Object.values(isi).some((s) => s !== "Hadir") && !await tanya("Tandai SEMUA mahasiswa hadir?")) return;
     const hasil: Record<string, string> = Object.fromEntries(npm.map((n) => [n, presensi === "semua" ? "Hadir" : isi[n] ?? "Hadir"]));
     const data = {
       materi_rencana: p.materi_rencana, materi_realisasi: p.materi_realisasi,
@@ -126,8 +128,8 @@ export default function Perkuliahan() {
     <main className="mx-auto flex max-w-3xl flex-col gap-3 p-4">
       <h1 className="text-2xl">Perkuliahan dan presensi</h1>
       <p role="status">{pesan}</p>
-      <select aria-label="Kelas" value={kelasId} onChange={(e) => pilihKelas(e.target.value)}>
-        <option value="">Pilih kelas</option>
+      <select aria-label="Mata kuliah" value={kelasId} onChange={(e) => pilihKelas(e.target.value)}>
+        <option value="">Pilih mata kuliah</option>
         {kelas.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
       </select>
       {k && (

@@ -1,22 +1,25 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase, kartu, kotak, tombol } from "./ui";
-import { simpanNpm } from "./npm";
+import { pecah } from "./npm";
+import { tanya } from "./dialog";
 
-export default function Mahasiswa({ kelasId }: { kelasId: string }) {
+export default function Mahasiswa({ rombelId }: { rombelId: string }) {
   const [npm, setNpm] = useState<string[]>([]);
   const [teks, setTeks] = useState("");
   const [pesan, setPesan] = useState("");
 
   const muat = useCallback(() => {
-    supabase.from("npm_diizinkan").select("npm").eq("kelas_id", kelasId).order("npm")
+    supabase.from("rombel_npm").select("npm").eq("rombel_id", rombelId).order("npm")
       .then(({ data }) => setNpm((data ?? []).map((x) => x.npm)));
-  }, [kelasId]);
+  }, [rombelId]);
 
   useEffect(() => { muat(); }, [muat]);
 
   async function tambah() {
-    const galat = await simpanNpm(kelasId, teks);
+    const baris = pecah(teks).map((x) => ({ rombel_id: rombelId, npm: x }));
+    if (!baris.length) return setPesan("Tidak ada NPM yang valid");
+    const galat = (await supabase.from("rombel_npm").upsert(baris, { ignoreDuplicates: true })).error?.message;
     setPesan(galat ?? "NPM disimpan");
     if (!galat) setTeks("");
     muat();
@@ -28,8 +31,8 @@ export default function Mahasiswa({ kelasId }: { kelasId: string }) {
   }
 
   async function hapus(x: string) {
-    if (!confirm(`Cabut akses NPM ${x}?`)) return;
-    const { error } = await supabase.from("npm_diizinkan").delete().match({ kelas_id: kelasId, npm: x });
+    if (!await tanya(`Cabut NPM ${x} dari semua mata kuliah di kelas ini?`)) return;
+    const { error } = await supabase.from("rombel_npm").delete().match({ rombel_id: rombelId, npm: x });
     if (error) setPesan(error.message);
     muat();
   }

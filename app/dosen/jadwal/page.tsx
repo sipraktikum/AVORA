@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase, kartu, kotak, tombol } from "../../ui";
+import { tanya } from "../../dialog";
+import { ambilKelas, label } from "../../kelas";
 
-type Jadwal = { id: string; kelas_id: string; hari: number; mulai: string; selesai: string; ruang: string; kelas: { nama: string } };
+type Jadwal = { id: string; kelas_id: string; hari: number; mulai: string; selesai: string; ruang: string; kelas: { nama: string; rombel: { nama: string } | null } };
 const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 
 export default function HalamanJadwal() {
@@ -13,13 +15,13 @@ export default function HalamanJadwal() {
 
   const muat = useCallback(async () => {
     const [j, k] = await Promise.all([
-      supabase.from("jadwal").select("*, kelas(nama)").order("hari").order("mulai"),
-      supabase.from("kelas").select("id, nama").order("nama"),
+      supabase.from("jadwal").select("*, kelas(nama, rombel(nama))").order("hari").order("mulai"),
+      ambilKelas(),
     ]);
     const error = j.error || k.error;
     if (error) return setPesan(`Gagal memuat: ${error.message}`);
     setJadwal((j.data ?? []) as Jadwal[]);
-    setKelas(k.data ?? []);
+    setKelas(k.data);
   }, []);
 
   useEffect(() => {
@@ -28,16 +30,16 @@ export default function HalamanJadwal() {
   }, [muat]);
 
   async function tambah() {
-    if (!f.kelas_id || !f.mulai || f.selesai <= f.mulai) return setPesan("Pilih kelas, lalu isi jam mulai dan selesai dengan benar");
+    if (!f.kelas_id || !f.mulai || f.selesai <= f.mulai) return setPesan("Pilih mata kuliah, lalu isi jam mulai dan selesai dengan benar");
     const bentrok = jadwal.find((j) => j.hari === Number(f.hari) && f.mulai < j.selesai.slice(0, 5) && f.selesai > j.mulai.slice(0, 5));
-    if (bentrok && !confirm(`Bentrok dengan ${bentrok.kelas.nama}. Tetap simpan?`)) return;
+    if (bentrok && !await tanya(`Bentrok dengan ${label(bentrok.kelas)}. Tetap simpan?`)) return;
     const { error } = await supabase.from("jadwal").insert({ ...f, hari: Number(f.hari) });
     setPesan(error ? `Gagal: ${error.message}` : "Jadwal disimpan");
     muat();
   }
 
   async function hapus(id: string) {
-    if (!confirm("Hapus jadwal ini?")) return;
+    if (!await tanya("Hapus jadwal ini?")) return;
     const { error } = await supabase.from("jadwal").delete().eq("id", id);
     setPesan(error ? `Gagal: ${error.message}` : "Jadwal dihapus");
     muat();
@@ -48,8 +50,8 @@ export default function HalamanJadwal() {
       <h1 className="text-2xl">Jadwal mengajar</h1>
       <p role="status">{pesan}</p>
       <div className={kartu}>
-        <select aria-label="Kelas" value={f.kelas_id} onChange={(e) => setF({ ...f, kelas_id: e.target.value })}>
-          <option value="">Pilih kelas</option>
+        <select aria-label="Mata kuliah" value={f.kelas_id} onChange={(e) => setF({ ...f, kelas_id: e.target.value })}>
+          <option value="">Pilih mata kuliah</option>
           {kelas.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
         </select>
         <select aria-label="Hari" value={f.hari} onChange={(e) => setF({ ...f, hari: e.target.value })}>
@@ -70,7 +72,7 @@ export default function HalamanJadwal() {
             <h2 className="text-lg font-black">{h}</h2>
             {isi.map((j) => (
               <div key={j.id} className={kartu}>
-                <p className="font-bold">{j.mulai.slice(0, 5)} sampai {j.selesai.slice(0, 5)}, {j.kelas.nama}</p>
+                <p className="font-bold">{j.mulai.slice(0, 5)} sampai {j.selesai.slice(0, 5)}, {label(j.kelas)}</p>
                 <p>{j.ruang}</p>
                 <button className="self-start text-red-600" onClick={() => hapus(j.id)}>Hapus</button>
               </div>

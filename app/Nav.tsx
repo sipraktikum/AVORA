@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Award, CalendarDays, ClipboardList, ExternalLink, GraduationCap, Home, KeyRound, LogOut, Menu, PlusCircle, X } from "lucide-react";
+import { Award, CalendarDays, ClipboardList, ExternalLink, GraduationCap, Home, KeyRound, LogOut, Menu, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 export default function Nav() {
@@ -12,13 +12,13 @@ export default function Nav() {
   if (!dosen && !path.startsWith("/mahasiswa")) return null;
 
   const menu = dosen
-    ? [["/dosen", "Beranda", Home], ["/dosen/matkul", "Matkul", GraduationCap], ["/dosen/jadwal", "Jadwal", CalendarDays],
-       ["/dosen/perkuliahan", "Kuliah", ClipboardList], ["/dosen/nilai", "Nilai", Award], ["/dosen/tambah", "Tambah", PlusCircle],
+    ? [["/dosen", "Beranda", Home], ["/dosen/kelas", "Kelas Saya", GraduationCap], ["/dosen/jadwal", "Jadwal", CalendarDays],
+       ["/dosen/perkuliahan", "Kuliah", ClipboardList], ["/dosen/nilai", "Nilai", Award],
        ["/ganti-password", "Sandi", KeyRound]] as const
     : [["/mahasiswa", "Kelas", Home]] as const;
 
   // Di HP, menu dosen selain ini disembunyikan di tombol "Lainnya"
-  const utama = ["/dosen", "/dosen/perkuliahan", "/dosen/nilai"];
+  const utama = ["/dosen", "/dosen/kelas", "/dosen/perkuliahan", "/dosen/nilai"];
   const lain = dosen ? menu.filter(([href]) => !utama.includes(href)) : [];
 
   const siamik = dosen
@@ -50,7 +50,7 @@ export default function Nav() {
           </div>
         )}
         {menu.map(([href, label, Ikon]) => {
-          const aktif = path === href || (href === menu[0][0] && path.includes("/kelas/"));
+          const aktif = path === href || (href === (dosen ? "/dosen/kelas" : "/mahasiswa") && (path.includes("/kelas/") || path.includes("/rombel/")));
           return (
             <Link key={href} href={href} onClick={() => setBuka(false)}
               className={`${item} ${lain.some(([h]) => h === href) ? "max-md:!hidden" : ""} ${aktif ? "bg-indigo-100 text-indigo-700" : `text-gray-500 md:text-slate-200`}`}>

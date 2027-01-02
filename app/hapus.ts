@@ -50,3 +50,31 @@ export async function hapusJawaban(tugasId: string) {
   if (hasil.error) return hasil.error.message;
   return hasil.data.length < paths.length ? "Sebagian file gagal dihapus. Sudah jalankan SQL 11?" : "";
 }
+
+export async function hapusMatkul(kelasId: string) {
+  const tugas = await supabase.from("tugas").select("id").eq("kelas_id", kelasId);
+  if (tugas.error) return tugas.error.message;
+  // File jawaban dihapus dulu, karena izinnya bergantung pada data tugas yang masih ada
+  for (const t of tugas.data) {
+    const { paths, error } = await daftarJawaban(t.id);
+    if (error) return error;
+    if (!paths.length) continue;
+    const hasil = await supabase.storage.from("tugas").remove(paths);
+    if (hasil.error) return hasil.error.message;
+    if (hasil.data.length < paths.length) return "File jawaban gagal dihapus. Coba lagi.";
+  }
+  const { data, error } = await supabase.rpc("hapus_matkul", { p_kelas: kelasId });
+  if (error) return error.message;
+  return hapusFile("materi", data ?? []);
+}
+
+export async function hapusKelas(rombelId: string) {
+  const matkul = await supabase.from("kelas").select("id").eq("rombel_id", rombelId);
+  if (matkul.error) return matkul.error.message;
+  for (const k of matkul.data) {
+    const galat = await hapusMatkul(k.id);
+    if (galat) return galat;
+  }
+  const { error } = await supabase.from("rombel").delete().eq("id", rombelId);
+  return error?.message ?? "";
+}
